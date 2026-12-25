@@ -1,9 +1,86 @@
-<!DOCTYPE html>
 
-<html> <head> <title>Market Info API</title> </head> <body>
+<script>
 
-<pre id="output">Loading market data...</pre>
+async function marketInfo() {
 
-<script> async function marketInfo() { try { const response = await fetch( "https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=bitcoin" ); if (!response.ok) { throw new Error("CoinGecko API error"); } const result = await response.json(); const btc = result[0]; const btcPrice = btc.current_price; function createMarket(id, ticker, price, high, low, change, volume) { const spread = price * 0.0005; return { id: String(id), ticker: ticker, lastprice: price.toFixed(8), buy_price: (price - spread).toFixed(8), sell_price: (price + spread).toFixed(8), "24hlaw": low.toFixed(8), "24hHigh": high.toFixed(8), change: Number(change.toFixed(2)), volume: volume }; } return { status: 1, data: { market: [ createMarket( 22, "btc_usdt", btcPrice, btc.high_24h || btcPrice, btc.low_24h || btcPrice, btc.price_change_percentage_24h || 0, btc.total_volume || 0 ), createMarket( 176, "dxbe_usdt", 1, 1, 1, 0, 0 ), createMarket( 177, "usdi_usdt", 1, 1, 1, 0, 0 ) ] } }; } catch (error) { return { status: 0, message: error.message, data: { market: [] } }; } } // Display JSON directly when URL is opened marketInfo().then(data => { document.getElementById("output").textContent = JSON.stringify(data, null, 4); }); </script>
+    const output = document.getElementById("output");
 
-</body> </html>
+    try {
+
+        const response = await fetch(
+            "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd"
+        );
+
+        if (!response.ok) {
+            throw new Error("CoinGecko HTTP Error: " + response.status);
+        }
+
+        const result = await response.json();
+
+        if (!result.bitcoin || !result.bitcoin.usd) {
+            throw new Error("Bitcoin price unavailable");
+        }
+
+        const btc = result.bitcoin.usd;
+
+        const spread = btc * 0.0005;
+
+        const createMarket = (
+            id, ticker, price
+        ) => ({
+
+            id: String(id),
+            ticker: ticker,
+            lastprice: price.toFixed(8),
+            buy_price: (price - price * 0.0005).toFixed(8),
+            sell_price: (price + price * 0.0005).toFixed(8),
+            "24hlaw": price.toFixed(8),
+            "24hHigh": price.toFixed(8),
+            change: 0,
+            volume: 0
+
+        });
+
+        const data = {
+
+            status: 1,
+
+            data: {
+
+                market: [
+
+                    createMarket(22, "btc_usdt", btc),
+
+                    createMarket(176, "dxbe_usdt", 1),
+
+                    createMarket(177, "usdi_usdt", 1)
+
+                ]
+
+            }
+
+        };
+
+        output.textContent = JSON.stringify(data, null, 4);
+
+    } catch (error) {
+
+        output.textContent = JSON.stringify({
+
+            status: 0,
+
+            error: error.message,
+
+            message: "Unable to fetch CoinGecko market data"
+
+        }, null, 4);
+
+        console.error(error);
+
+    }
+
+}
+
+marketInfo();
+
+</script>
