@@ -1,9 +1,9 @@
+<!DOCTYPE html>
+<html>
+<body>
 
 <script>
-
-async function marketInfo() {
-
-    const output = document.getElementById("output");
+(async function () {
 
     try {
 
@@ -12,75 +12,60 @@ async function marketInfo() {
         );
 
         if (!response.ok) {
-            throw new Error("CoinGecko HTTP Error: " + response.status);
+            throw new Error("CoinGecko API error");
         }
 
         const result = await response.json();
 
-        if (!result.bitcoin || !result.bitcoin.usd) {
-            throw new Error("Bitcoin price unavailable");
-        }
-
         const btc = result.bitcoin.usd;
 
-        const spread = btc * 0.0005;
+        function market(id, ticker, price) {
 
-        const createMarket = (
-            id, ticker, price
-        ) => ({
+            const spread = price * 0.0005;
 
-            id: String(id),
-            ticker: ticker,
-            lastprice: price.toFixed(8),
-            buy_price: (price - price * 0.0005).toFixed(8),
-            sell_price: (price + price * 0.0005).toFixed(8),
-            "24hlaw": price.toFixed(8),
-            "24hHigh": price.toFixed(8),
-            change: 0,
-            volume: 0
+            return {
+                id: String(id),
+                ticker: ticker,
+                lastprice: price.toFixed(8),
+                buy_price: (price - spread).toFixed(8),
+                sell_price: (price + spread).toFixed(8),
+                "24hlaw": price.toFixed(8),
+                "24hHigh": price.toFixed(8),
+                change: 0,
+                volume: 0
+            };
+        }
 
-        });
-
-        const data = {
-
+        const output = {
             status: 1,
-
             data: {
-
                 market: [
-
-                    createMarket(22, "btc_usdt", btc),
-
-                    createMarket(176, "dxbe_usdt", 1),
-
-                    createMarket(177, "usdi_usdt", 1)
-
+                    market(22, "btc_usdt", btc),
+                    market(176, "dxbe_usdt", 1),
+                    market(177, "usdi_usdt", 1)
                 ]
-
             }
-
         };
 
-        output.textContent = JSON.stringify(data, null, 4);
+        document.open();
+        document.write("<pre>" +
+            JSON.stringify(output, null, 2) +
+            "</pre>");
+        document.close();
 
     } catch (error) {
 
-        output.textContent = JSON.stringify({
-
+        document.open();
+        document.write(JSON.stringify({
             status: 0,
-
-            error: error.message,
-
-            message: "Unable to fetch CoinGecko market data"
-
-        }, null, 4);
-
-        console.error(error);
+            message: error.message
+        }));
+        document.close();
 
     }
 
-}
-
-marketInfo();
-
+})();
 </script>
+
+</body>
+</html>
